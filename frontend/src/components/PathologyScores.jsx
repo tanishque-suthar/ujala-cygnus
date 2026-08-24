@@ -23,7 +23,27 @@ function getFlaggedFindings(scores, opThreshs) {
   return { pathologyFindings, supportDeviceDetected }
 }
 
-function FlaggedFindings({ pathologyFindings, supportDeviceDetected }) {
+function getSuspicions(scores, opThreshs, flaggedNames) {
+  if (!scores || !opThreshs) return []
+
+  return Object.entries(scores)
+    .filter(([name, score]) => {
+      if (NON_PATHOLOGY_LABELS.has(name.toLowerCase())) return false
+      if (flaggedNames.has(name)) return false
+      const threshold = opThreshs[name]
+      if (threshold == null || threshold === 0) return false
+      const ratio = score / threshold
+      return ratio > 0.6
+    })
+    .map(([name, score]) => {
+      const threshold = opThreshs[name]
+      return [name, score, threshold, score / threshold]
+    })
+    .sort(([, , , a], [, , , b]) => b - a)
+    .slice(0, 3)
+}
+
+function FlaggedFindings({ pathologyFindings, supportDeviceDetected, suspicions }) {
   const hasAny = pathologyFindings.length > 0 || supportDeviceDetected
 
   return (
@@ -53,7 +73,23 @@ function FlaggedFindings({ pathologyFindings, supportDeviceDetected }) {
         </div>
       )}
 
-      {!hasAny && (
+      {pathologyFindings.length === 0 && suspicions.length > 0 && (
+        <div className="space-y-sm">
+          <span className="text-xs text-secondary uppercase tracking-widest">Suspicions</span>
+          <div className="flex flex-wrap gap-sm">
+            {suspicions.map(([name, , , ratio]) => (
+              <span
+                key={name}
+                className="text-xs font-medium px-sm py-0.5 rounded-full bg-amber-container text-on-amber-container border border-amber/30"
+              >
+                {capitalize(name)}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!hasAny && suspicions.length === 0 && (
         <div className="flex items-center gap-sm text-on-surface-variant">
           <span className="material-symbols-outlined text-[18px]">check_circle</span>
           <span className="text-sm font-medium">No findings above threshold</span>
@@ -86,6 +122,8 @@ export default function PathologyScores({ scores, opThreshs }) {
   if (!scores) return null
 
   const { pathologyFindings, supportDeviceDetected } = getFlaggedFindings(scores, opThreshs)
+  const flaggedNames = new Set(pathologyFindings.map(([name]) => name))
+  const suspicions = getSuspicions(scores, opThreshs, flaggedNames)
   const allSorted = Object.entries(scores).sort(([, a], [, b]) => b - a)
 
   return (
@@ -93,6 +131,7 @@ export default function PathologyScores({ scores, opThreshs }) {
       <FlaggedFindings
         pathologyFindings={pathologyFindings}
         supportDeviceDetected={supportDeviceDetected}
+        suspicions={suspicions}
       />
 
       <button

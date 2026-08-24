@@ -14,3 +14,4 @@ biomedclip/*.pth
 .mailmap
 evaluation/
 real_data/
+.env

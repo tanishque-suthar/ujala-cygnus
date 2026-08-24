@@ -6,19 +6,16 @@ import { uploadReport, confirmReport, fetchPatients } from '../api/client'
 
 export default function OCRProcessing() {
   const navigate = useNavigate()
-  
-  // State 1: Upload
+
   const [file, setFile] = useState(null)
   const [patients, setPatients] = useState([])
   const [selectedPatientId, setSelectedPatientId] = useState('')
-  
-  // State 2: Verification
-  const [step, setStep] = useState(1) // 1: Upload, 2: Verification, 3: Success
+
+  const [step, setStep] = useState(1)
   const [isUploading, setIsUploading] = useState(false)
   const [ocrData, setOcrData] = useState(null)
   const [previewUrl, setPreviewUrl] = useState(null)
-  
-  // Verification form state
+
   const [formData, setFormData] = useState({})
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState(null)
@@ -53,17 +50,16 @@ export default function OCRProcessing() {
       const data = await uploadReport(file)
       setOcrData(data)
       setFormData({
-        patient_name: selectedPatientId ? patients.find(p => p.id === selectedPatientId)?.name : (data.extracted_patient_name || ''),
-        report_date: data.extracted_report_date || '',
-        report_type: data.extracted_report_type || 'other',
-        doctor_name: data.extracted_doctor_name || '',
-        facility_name: data.extracted_facility_name || '',
-        report_patient_id: data.extracted_patient_id || '',
-        report_age: data.extracted_age || '',
-        report_gender: data.extracted_gender || '',
-        observations: data.observations || [],
-        impression: data.impression || [],
-        advice: data.advice || [],
+        patient_name: selectedPatientId ? patients.find(p => p.id === selectedPatientId)?.name : (data.pii_patient_name || ''),
+        report_type: data.llm_report_type || 'other',
+        report_date: data.llm_report_date || '',
+        doctor_name: data.pii_doctor_name || '',
+        facility_name: data.pii_facility_name || '',
+        report_age: data.pii_age || '',
+        report_gender: data.pii_gender || '',
+        observations: data.llm_observations || [],
+        extracted_fields: data.llm_extracted_fields || {},
+        diagnosis: data.llm_diagnosis || [],
       })
       setStep(2)
     } catch (err) {
@@ -77,7 +73,7 @@ export default function OCRProcessing() {
     e.preventDefault()
     setIsSaving(true)
     setSaveError(null)
-    
+
     try {
       const payload = {
         temp_id: ocrData.temp_id,
@@ -88,16 +84,16 @@ export default function OCRProcessing() {
         doctor_name: formData.doctor_name,
         facility_name: formData.facility_name,
         raw_text: ocrData.raw_text,
-        report_patient_id: formData.report_patient_id || null,
+        redacted_text: ocrData.redacted_text || null,
+        llm_model: 'gemini-2.0-flash',
+        extracted_fields: Object.keys(formData.extracted_fields).length > 0 ? formData.extracted_fields : null,
         report_age: formData.report_age || null,
         report_gender: formData.report_gender || null,
         observations: formData.observations?.length ? formData.observations : null,
-        impression: formData.impression?.length ? formData.impression : null,
-        advice: formData.advice?.length ? formData.advice : null,
+        diagnosis: formData.diagnosis?.length ? formData.diagnosis : null,
       }
-      
+
       const response = await confirmReport(payload)
-      // Navigate to patient profile on success
       navigate(`/patients/${response.patient_id}`)
     } catch (err) {
       setSaveError(err.message)
@@ -110,12 +106,12 @@ export default function OCRProcessing() {
       <Sidebar />
       <div className="flex-1 ml-[260px] flex flex-col">
         <Header />
-        
+
         {step === 1 && (
           <div className="flex-1 flex flex-col items-center justify-center p-xl">
             <h2 className="text-2xl font-bold mb-lg">Upload Medical Report</h2>
             <form onSubmit={handleUploadSubmit} className="bg-white p-xl rounded-xl border border-outline w-full max-w-2xl space-y-lg shadow-sm">
-              <div 
+              <div
                 className="border-2 border-dashed border-outline-variant p-xl text-center rounded-lg hover:bg-surface-container transition-colors cursor-pointer"
                 onDragOver={e => e.preventDefault()}
                 onDrop={handleFileDrop}
@@ -129,11 +125,11 @@ export default function OCRProcessing() {
 
               <div className="space-y-md">
                 <h3 className="font-semibold border-b pb-sm">Patient Information</h3>
-                
+
                 <div className="grid grid-cols-2 gap-md">
                   <div className="col-span-2">
                     <label className="block text-xs font-semibold text-on-surface-variant mb-1">EXISTING PATIENT (OPTIONAL)</label>
-                    <select 
+                    <select
                       className="w-full border rounded p-2"
                       value={selectedPatientId}
                       onChange={e => setSelectedPatientId(e.target.value)}
@@ -150,8 +146,8 @@ export default function OCRProcessing() {
 
               <div className="flex justify-end gap-md pt-md">
                 <button type="button" onClick={() => navigate(-1)} className="px-6 py-2 border rounded font-semibold text-on-surface hover:bg-surface-container">Cancel</button>
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   disabled={!file || isUploading}
                   className="px-6 py-2 bg-primary text-on-primary rounded font-semibold disabled:opacity-50 flex items-center gap-2"
                 >
@@ -181,13 +177,13 @@ export default function OCRProcessing() {
                 )}
               </div>
             </section>
-            
+
             <section className="w-1/2 h-full bg-surface p-xl overflow-y-auto custom-scrollbar">
               <div className="mb-lg">
-                <h2 className="text-xl font-bold">OCR Verification</h2>
+                <h2 className="text-xl font-bold">Report Verification</h2>
                 <p className="text-sm text-on-surface-variant">Review and correct extracted information.</p>
               </div>
-              
+
               {saveError && (
                 <div className="mb-md p-3 bg-error-container text-on-error-container rounded flex gap-2">
                   <span className="material-symbols-outlined text-sm">error</span>
@@ -201,11 +197,11 @@ export default function OCRProcessing() {
                     Document Metadata
                     {selectedPatientId && <span className="text-xs bg-secondary text-on-secondary px-2 py-1 rounded-full">Existing Patient</span>}
                   </h3>
-                  
+
                   <div className="space-y-sm">
                     <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Patient Name</label>
-                    <input 
-                      className="w-full bg-white border border-outline rounded p-md" 
+                    <input
+                      className="w-full bg-white border border-outline rounded p-md"
                       value={formData.patient_name}
                       onChange={e => setFormData({...formData, patient_name: e.target.value})}
                       disabled={!!selectedPatientId}
@@ -216,16 +212,16 @@ export default function OCRProcessing() {
                   <div className="grid grid-cols-2 gap-lg">
                     <div className="space-y-sm">
                       <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Report Date</label>
-                      <input 
-                        className="w-full bg-white border border-outline rounded p-md" 
+                      <input
+                        className="w-full bg-white border border-outline rounded p-md"
                         value={formData.report_date}
                         onChange={e => setFormData({...formData, report_date: e.target.value})}
-                        placeholder="DD/MM/YYYY or YYYY-MM-DD"
+                        placeholder="YYYY-MM-DD"
                       />
                     </div>
                     <div className="space-y-sm">
                       <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Report Type</label>
-                      <select 
+                      <select
                         className="w-full bg-white border border-outline rounded p-md"
                         value={formData.report_type}
                         onChange={e => setFormData({...formData, report_type: e.target.value})}
@@ -238,43 +234,45 @@ export default function OCRProcessing() {
                       </select>
                     </div>
                   </div>
-                  
+
                   <div className="grid grid-cols-2 gap-lg">
                     <div className="space-y-sm">
                       <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Doctor Name</label>
-                      <input 
-                        className="w-full bg-white border border-outline rounded p-md" 
+                      <input
+                        className="w-full bg-white border border-outline rounded p-md"
                         value={formData.doctor_name}
                         onChange={e => setFormData({...formData, doctor_name: e.target.value})}
                       />
                     </div>
                     <div className="space-y-sm">
                       <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Facility Name</label>
-                      <input 
-                        className="w-full bg-white border border-outline rounded p-md" 
+                      <input
+                        className="w-full bg-white border border-outline rounded p-md"
                         value={formData.facility_name}
                         onChange={e => setFormData({...formData, facility_name: e.target.value})}
                       />
                     </div>
                   </div>
-                </div>
-
-                <div className="bg-white p-xl rounded-xl border border-outline shadow-sm">
-                  <h3 className="font-semibold text-lg border-b pb-sm mb-md">Report Details</h3>
-                  <div className="space-y-sm text-sm">
-                    <div className="grid grid-cols-3 gap-md">
-                      <div>
-                        <span className="text-on-surface-variant">Report ID:</span>{' '}
-                        <span className="font-medium">{formData.report_patient_id || 'N/A'}</span>
-                      </div>
-                      <div>
-                        <span className="text-on-surface-variant">Age:</span>{' '}
-                        <span className="font-medium">{formData.report_age || 'N/A'}</span>
-                      </div>
-                      <div>
-                        <span className="text-on-surface-variant">Gender:</span>{' '}
-                        <span className="font-medium">{formData.report_gender || 'N/A'}</span>
-                      </div>
+                  <div className="grid grid-cols-2 gap-lg">
+                    <div className="space-y-sm">
+                      <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Age</label>
+                      <input
+                        className="w-full bg-white border border-outline rounded p-md"
+                        value={formData.report_age}
+                        onChange={e => setFormData({...formData, report_age: e.target.value})}
+                      />
+                    </div>
+                    <div className="space-y-sm">
+                      <label className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Gender</label>
+                      <select
+                        className="w-full bg-white border border-outline rounded p-md"
+                        value={formData.report_gender}
+                        onChange={e => setFormData({...formData, report_gender: e.target.value})}
+                      >
+                        <option value="">--</option>
+                        <option value="M">Male</option>
+                        <option value="F">Female</option>
+                      </select>
                     </div>
                   </div>
                 </div>
@@ -282,27 +280,50 @@ export default function OCRProcessing() {
                 {formData.observations?.length > 0 && (
                   <div className="bg-white p-xl rounded-xl border border-outline shadow-sm">
                     <h3 className="font-semibold text-lg border-b pb-sm mb-md">Observations</h3>
-                    <ul className="list-disc list-inside text-sm space-y-1">
-                      {formData.observations.map((obs, i) => <li key={i}>{obs}</li>)}
-                    </ul>
+                    <textarea
+                      className="w-full bg-white border border-outline rounded p-md text-sm min-h-[120px]"
+                      value={formData.observations.join('\n')}
+                      onChange={e => setFormData({...formData, observations: e.target.value.split('\n').filter(l => l.trim())})}
+                    />
+                    <p className="text-xs text-on-surface-variant mt-1">One observation per line</p>
                   </div>
                 )}
 
-                {formData.impression?.length > 0 && (
+                {Object.keys(formData.extracted_fields || {}).length > 0 && (
                   <div className="bg-white p-xl rounded-xl border border-outline shadow-sm">
-                    <h3 className="font-semibold text-lg border-b pb-sm mb-md">Impression</h3>
-                    <ul className="list-disc list-inside text-sm space-y-1">
-                      {formData.impression.map((imp, i) => <li key={i}>{imp}</li>)}
-                    </ul>
+                    <h3 className="font-semibold text-lg border-b pb-sm mb-md">Lab Results</h3>
+                    <div className="space-y-sm text-sm">
+                      {Object.entries(formData.extracted_fields).map(([k, v], i) => (
+                        <div key={k} className="flex gap-2 items-center">
+                          <input
+                            className="flex-1 bg-surface-container border border-outline rounded p-2 text-sm"
+                            value={k}
+                            readOnly
+                          />
+                          <input
+                            className="flex-1 bg-white border border-outline rounded p-2 text-sm"
+                            value={v}
+                            onChange={e => {
+                              const newFields = {...formData.extracted_fields}
+                              newFields[k] = e.target.value
+                              setFormData({...formData, extracted_fields: newFields})
+                            }}
+                          />
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
 
-                {formData.advice?.length > 0 && (
+                {formData.diagnosis?.length > 0 && (
                   <div className="bg-white p-xl rounded-xl border border-outline shadow-sm">
-                    <h3 className="font-semibold text-lg border-b pb-sm mb-md">Advice</h3>
-                    <ul className="list-disc list-inside text-sm space-y-1">
-                      {formData.advice.map((adv, i) => <li key={i}>{adv}</li>)}
-                    </ul>
+                    <h3 className="font-semibold text-lg border-b pb-sm mb-md">Diagnosis</h3>
+                    <textarea
+                      className="w-full bg-white border border-outline rounded p-md text-sm min-h-[80px]"
+                      value={formData.diagnosis.join('\n')}
+                      onChange={e => setFormData({...formData, diagnosis: e.target.value.split('\n').filter(l => l.trim())})}
+                    />
+                    <p className="text-xs text-on-surface-variant mt-1">One diagnosis per line</p>
                   </div>
                 )}
 
