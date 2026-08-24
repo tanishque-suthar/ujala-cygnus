@@ -120,9 +120,10 @@ export default function Records() {
               {doc.document_type === 'report' && doc.report_result ? (
                 <div className="mt-2 text-xs bg-surface-container-lowest p-2 rounded border border-outline-variant">
                   <p className="font-semibold text-on-surface truncate">{doc.report_result.report_type.replace('_', ' ').toUpperCase()}</p>
+                  {doc.report_result.report_date && <p className="text-on-surface-variant">Date: {doc.report_result.report_date}</p>}
                   {doc.report_result.doctor_name && <p className="text-on-surface-variant truncate">Dr. {doc.report_result.doctor_name}</p>}
-                  {doc.report_result.raw_text && (
-                    <p className="mt-1 text-on-surface-variant truncate opacity-70">"{doc.report_result.raw_text.substring(0, 40)}..."</p>
+                  {doc.report_result.impression?.length > 0 && (
+                    <p className="mt-1 text-on-surface-variant truncate">{doc.report_result.impression[0]}</p>
                   )}
                 </div>
               ) : doc.scan_result && (

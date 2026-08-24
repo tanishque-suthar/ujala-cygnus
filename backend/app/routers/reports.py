@@ -68,7 +68,14 @@ async def upload_report(request: Request, file: UploadFile = File(...)):
         extracted_fields=extracted["extracted_fields"] or None,
         raw_text=raw_text,
         page_count=page_count,
-        ocr_confidence=ocr_confidence
+        ocr_confidence=ocr_confidence,
+        extracted_patient_id=extracted.get("patient_id"),
+        extracted_age=extracted.get("age"),
+        extracted_gender=extracted.get("gender"),
+        observations=extracted.get("observations"),
+        impression=extracted.get("impression"),
+        advice=extracted.get("advice"),
+        report_title=extracted.get("report_title"),
     )
 
 @router.post("/confirm", response_model=ReportConfirmResponse)
@@ -118,7 +125,13 @@ async def confirm_report(body: ReportConfirmRequest, db: AsyncSession = Depends(
         raw_text=body.raw_text,
         extracted_fields=body.extracted_fields,
         doctor_name=body.doctor_name,
-        facility_name=body.facility_name
+        facility_name=body.facility_name,
+        patient_id_text=body.report_patient_id,
+        age_text=body.report_age,
+        gender=body.report_gender,
+        observations=body.observations,
+        impression=body.impression,
+        advice=body.advice,
     )
     db.add(report_result)
     await db.commit()
@@ -129,9 +142,14 @@ async def confirm_report(body: ReportConfirmRequest, db: AsyncSession = Depends(
         patient_name=patient.name,
         report_type=report_result.report_type,
         report_date=report_result.report_date,
+        doctor_name=report_result.doctor_name,
+        facility_name=report_result.facility_name,
         raw_text=report_result.raw_text or "",
         extracted_fields=report_result.extracted_fields,
-        timestamp=datetime.now(timezone.utc)
+        timestamp=datetime.now(timezone.utc),
+        observations=report_result.observations,
+        impression=report_result.impression,
+        advice=report_result.advice,
     )
 
 @router.get("/{document_id}/file")

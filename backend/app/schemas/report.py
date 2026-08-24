@@ -14,13 +14,20 @@ class OCRUploadResponse(BaseModel):
     raw_text: str
     page_count: int = 1
     ocr_confidence: float | None = None
+    extracted_patient_id: str | None = None
+    extracted_age: str | None = None
+    extracted_gender: str | None = None
+    observations: list[str] | None = None
+    impression: list[str] | None = None
+    advice: list[str] | None = None
+    report_title: str | None = None
 
 class ReportConfirmRequest(BaseModel):
     """User-verified fields sent back to persist."""
     temp_id: str
     patient_name: str
     patient_id: str | None = None        # link to existing patient, or create new
-    report_type: str                      # "lab_panel" | "discharge_summary" | "referral_letter" | "other"
+    report_type: str
     report_date: str | None = None
     doctor_name: str | None = None
     facility_name: str | None = None
@@ -33,6 +40,13 @@ class ReportConfirmRequest(BaseModel):
     patient_contact: str | None = None
     patient_mrn: str | None = None
     referring_physician: str | None = None
+    # new extracted fields
+    report_patient_id: str | None = None
+    report_age: str | None = None
+    report_gender: str | None = None
+    observations: list[str] | None = None
+    impression: list[str] | None = None
+    advice: list[str] | None = None
 
 class ReportConfirmResponse(BaseModel):
     document_id: str
@@ -40,9 +54,14 @@ class ReportConfirmResponse(BaseModel):
     patient_name: str
     report_type: str
     report_date: str | None = None
+    doctor_name: str | None = None
+    facility_name: str | None = None
     raw_text: str
     extracted_fields: dict[str, str] | None = None
     timestamp: datetime
+    observations: list[str] | None = None
+    impression: list[str] | None = None
+    advice: list[str] | None = None
 
 class ReportResultResponse(BaseModel):
     id: str
@@ -52,5 +71,11 @@ class ReportResultResponse(BaseModel):
     extracted_fields: dict[str, str] | None = None
     doctor_name: str | None = None
     facility_name: str | None = None
+    patient_id_text: str | None = None
+    age_text: str | None = None
+    gender: str | None = None
     processed_at: datetime
+    observations: list[str] | None = None
+    impression: list[str] | None = None
+    advice: list[str] | None = None
     model_config = {"from_attributes": True}

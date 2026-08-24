@@ -117,10 +117,13 @@ function ReportModal({ doc, onClose }) {
                  <p><strong>Doctor:</strong> {doc.report_result.doctor_name || 'N/A'}</p>
                  <p><strong>Facility:</strong> {doc.report_result.facility_name || 'N/A'}</p>
                  <p><strong>Date:</strong> {doc.report_result.report_date || 'N/A'}</p>
+                 <p><strong>Patient ID:</strong> {doc.report_result.patient_id_text || 'N/A'}</p>
+                 <p><strong>Age:</strong> {doc.report_result.age_text || 'N/A'}</p>
+                 <p><strong>Gender:</strong> {doc.report_result.gender || 'N/A'}</p>
                  
                  {doc.report_result.extracted_fields && Object.keys(doc.report_result.extracted_fields).length > 0 && (
                    <div className="mt-4">
-                     <p className="font-semibold border-b pb-1 mb-2">Fields</p>
+                     <p className="font-semibold border-b pb-1 mb-2">Lab Fields</p>
                      {Object.entries(doc.report_result.extracted_fields).map(([k, v]) => (
                         <div key={k} className="flex justify-between py-1 border-b border-outline-variant border-dotted">
                            <span className="text-on-surface-variant">{k}</span>
@@ -129,10 +132,33 @@ function ReportModal({ doc, onClose }) {
                      ))}
                    </div>
                  )}
-                 <div className="mt-4">
-                     <p className="font-semibold border-b pb-1 mb-2">Raw Text</p>
-                     <pre className="text-xs bg-surface-container p-2 rounded max-h-40 overflow-y-auto whitespace-pre-wrap">{doc.report_result.raw_text}</pre>
-                 </div>
+
+                 {doc.report_result.observations?.length > 0 && (
+                   <div className="mt-4">
+                     <p className="font-semibold border-b pb-1 mb-2">Observations</p>
+                     <ul className="list-disc list-inside text-sm space-y-1">
+                       {doc.report_result.observations.map((obs, i) => <li key={i}>{obs}</li>)}
+                     </ul>
+                   </div>
+                 )}
+
+                 {doc.report_result.impression?.length > 0 && (
+                   <div className="mt-4">
+                     <p className="font-semibold border-b pb-1 mb-2">Impression</p>
+                     <ul className="list-disc list-inside text-sm space-y-1">
+                       {doc.report_result.impression.map((imp, i) => <li key={i}>{imp}</li>)}
+                     </ul>
+                   </div>
+                 )}
+
+                 {doc.report_result.advice?.length > 0 && (
+                   <div className="mt-4">
+                     <p className="font-semibold border-b pb-1 mb-2">Advice</p>
+                     <ul className="list-disc list-inside text-sm space-y-1">
+                       {doc.report_result.advice.map((adv, i) => <li key={i}>{adv}</li>)}
+                     </ul>
+                   </div>
+                 )}
                </div>
             )}
           </div>

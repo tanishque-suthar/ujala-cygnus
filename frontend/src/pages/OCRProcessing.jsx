@@ -55,10 +55,16 @@ export default function OCRProcessing() {
       setFormData({
         patient_name: selectedPatientId ? patients.find(p => p.id === selectedPatientId)?.name : (data.extracted_patient_name || ''),
         report_date: data.extracted_report_date || '',
-        report_type: data.extracted_report_type || 'lab_panel',
+        report_type: data.extracted_report_type || 'other',
         doctor_name: data.extracted_doctor_name || '',
         facility_name: data.extracted_facility_name || '',
         extracted_fields: data.extracted_fields || {},
+        report_patient_id: data.extracted_patient_id || '',
+        report_age: data.extracted_age || '',
+        report_gender: data.extracted_gender || '',
+        observations: data.observations || [],
+        impression: data.impression || [],
+        advice: data.advice || [],
         // Demographic fields
         patient_age: '',
         patient_sex: '',
@@ -91,6 +97,12 @@ export default function OCRProcessing() {
         facility_name: formData.facility_name,
         extracted_fields: formData.extracted_fields,
         raw_text: ocrData.raw_text,
+        report_patient_id: formData.report_patient_id || null,
+        report_age: formData.report_age || null,
+        report_gender: formData.report_gender || null,
+        observations: formData.observations?.length ? formData.observations : null,
+        impression: formData.impression?.length ? formData.impression : null,
+        advice: formData.advice?.length ? formData.advice : null,
         // Include demographic fields if it's a new patient
         ...(!selectedPatientId && {
           patient_age: formData.patient_age ? parseInt(formData.patient_age, 10) : null,
@@ -246,6 +258,7 @@ export default function OCRProcessing() {
                         value={formData.report_type}
                         onChange={e => setFormData({...formData, report_type: e.target.value})}
                       >
+                        <option value="radiography">Radiography / Imaging</option>
                         <option value="lab_panel">Lab Panel</option>
                         <option value="discharge_summary">Discharge Summary</option>
                         <option value="referral_letter">Referral Letter</option>
@@ -329,15 +342,52 @@ export default function OCRProcessing() {
                   </div>
                 </div>
 
-                <details className="bg-white p-xl rounded-xl border border-outline shadow-sm group">
-                  <summary className="font-semibold text-lg cursor-pointer list-none flex justify-between items-center border-b pb-sm">
-                    Raw OCR Text
-                    <span className="material-symbols-outlined text-on-surface-variant group-open:rotate-180 transition-transform">expand_more</span>
-                  </summary>
-                  <pre className="mt-md p-md bg-surface-container-lowest border rounded text-xs whitespace-pre-wrap max-h-64 overflow-y-auto">
-                    {ocrData?.raw_text}
-                  </pre>
-                </details>
+                <div className="bg-white p-xl rounded-xl border border-outline shadow-sm">
+                  <h3 className="font-semibold text-lg border-b pb-sm mb-md">Report Details</h3>
+                  <div className="space-y-sm text-sm">
+                    <div className="grid grid-cols-3 gap-md">
+                      <div>
+                        <span className="text-on-surface-variant">Report ID:</span>{' '}
+                        <span className="font-medium">{formData.report_patient_id || 'N/A'}</span>
+                      </div>
+                      <div>
+                        <span className="text-on-surface-variant">Age:</span>{' '}
+                        <span className="font-medium">{formData.report_age || 'N/A'}</span>
+                      </div>
+                      <div>
+                        <span className="text-on-surface-variant">Gender:</span>{' '}
+                        <span className="font-medium">{formData.report_gender || 'N/A'}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {formData.observations?.length > 0 && (
+                  <div className="bg-white p-xl rounded-xl border border-outline shadow-sm">
+                    <h3 className="font-semibold text-lg border-b pb-sm mb-md">Observations</h3>
+                    <ul className="list-disc list-inside text-sm space-y-1">
+                      {formData.observations.map((obs, i) => <li key={i}>{obs}</li>)}
+                    </ul>
+                  </div>
+                )}
+
+                {formData.impression?.length > 0 && (
+                  <div className="bg-white p-xl rounded-xl border border-outline shadow-sm">
+                    <h3 className="font-semibold text-lg border-b pb-sm mb-md">Impression</h3>
+                    <ul className="list-disc list-inside text-sm space-y-1">
+                      {formData.impression.map((imp, i) => <li key={i}>{imp}</li>)}
+                    </ul>
+                  </div>
+                )}
+
+                {formData.advice?.length > 0 && (
+                  <div className="bg-white p-xl rounded-xl border border-outline shadow-sm">
+                    <h3 className="font-semibold text-lg border-b pb-sm mb-md">Advice</h3>
+                    <ul className="list-disc list-inside text-sm space-y-1">
+                      {formData.advice.map((adv, i) => <li key={i}>{adv}</li>)}
+                    </ul>
+                  </div>
+                )}
 
                 <div className="pt-lg border-t border-outline-variant flex gap-md sticky bottom-0 bg-surface py-md z-10">
                   <button type="button" onClick={() => { setStep(1); setOcrData(null); }} className="flex-1 bg-surface-container-high border border-outline-variant py-md rounded font-semibold hover:bg-surface-container">
