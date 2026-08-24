@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import re
 
+_SENTENCE_END_RE = re.compile(r"[.!?]\s*$")
+
 _SECTION_HEADINGS = {
     "observations": "observations",
     "findings": "findings",
@@ -30,8 +32,30 @@ _HEADING_WORD_RE = re.compile(
 _COLON_SPLIT_RE = re.compile(r"[:|\-]\s*(.+)")
 
 _BULLET_RE = re.compile(
-    r"^\s*(?:[•▸➤✓✔◦∘]\s+|[-–—]\s+|(?:\d+[\.\)]\s+))?(.+)"
+    r"^\s*(?:[-*]\s+|(?:\d+[\.\)]\s+))?(.+)"
 )
+
+
+def _join_continuation_lines(items: list[str]) -> list[str]:
+    """Conservatively merge continuation lines into previous items.
+
+    A line is a continuation if the previous item doesn't end with sentence-
+    ending punctuation (.!?) and the line is not a section heading.
+    """
+    if len(items) <= 1:
+        return items
+    merged = [items[0]]
+    for item in items[1:]:
+        prev = merged[-1]
+        is_continuation = (
+            not _SENTENCE_END_RE.search(prev)
+            and not _HEADING_WORD_RE.match(item)
+        )
+        if is_continuation:
+            merged[-1] = prev + " " + item
+        else:
+            merged.append(item)
+    return merged
 
 
 def detect_headings(text: str) -> list[tuple[str, int, int]]:
@@ -85,6 +109,7 @@ def extract_sections(text: str) -> dict[str, list[str]]:
                 captured = m.group(1).strip()
                 if captured and len(captured) > 3:
                     items.append(captured)
+        items = _join_continuation_lines(items)
         if items:
             sections[name] = items
     return sections
