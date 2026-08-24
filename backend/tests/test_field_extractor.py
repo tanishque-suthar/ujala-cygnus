@@ -165,3 +165,84 @@ def test_value_not_taken_from_reference_range_only_line():
 def test_implausible_unit_is_dropped():
     result = fe.extract("WBC 11.0 say\n")
     assert result["extracted_fields"] == {"wbc": "11.0"}
+
+
+RADIOGRAPHY_REPORT = """Patient Name: - Mr. VIKRAM THAPA
+Reff By.: Dr. DEEPAK SHARMA
+Investigation: - X - RAY CHEST PA VIEW
+Age/Sex: 39 Y/M
+Date: 11/08/2026
+Mr. No.: -2891556
+FINDINGS: -
+Mildly prominent bronchovascular marking in the bilateral perihilar region.
+Marginal osteophytes are seen in visualized few thoracic vertebrae on right lateral side.
+The lungs on the either side show equal translucency.
+IMPRESSION:
+Mildly prominent bronchovascular marking in the bilateral perihilar region.
+Adv: - Clinical correlation and follow up.
+"""
+
+
+def test_radiography_report_type():
+    result = fe.extract(RADIOGRAPHY_REPORT)
+    assert result["report_type"] == "radiography"
+
+
+def test_radiography_header_fields():
+    result = fe.extract(RADIOGRAPHY_REPORT)
+    assert result["patient_name"] == "Mr. VIKRAM THAPA"
+    assert result["report_date"] == "2026-08-11"
+    assert result["doctor_name"] == "DEEPAK SHARMA"
+    assert result["patient_id"] == "2891556"
+    assert result["age"] == "39 Y"
+    assert result["gender"] == "M"
+
+
+def test_radiography_no_false_positive_labs():
+    result = fe.extract(RADIOGRAPHY_REPORT)
+    assert result["extracted_fields"] == {}
+
+
+def test_radiography_sections():
+    result = fe.extract(RADIOGRAPHY_REPORT)
+    assert len(result["observations"]) == 3
+    assert "bronchovascular marking" in result["observations"][0]
+    assert len(result["impression"]) == 1
+    assert result["advice"] is not None
+    assert len(result["advice"]) >= 1
+
+
+def test_lab_panel_still_extracts_labs():
+    result = fe.extract(LAB_REPORT)
+    assert result["report_type"] == "lab_panel"
+    assert "hemoglobin" in result["extracted_fields"]
+
+
+def test_discharge_summary_extracts_labs_from_body():
+    result = fe.extract(DISCHARGE_SUMMARY)
+    assert result["extracted_fields"] == {"hemoglobin": "10.2 g/dL"}
+
+
+def test_patient_name_with_dash_prefix():
+    text = "Patient Name: - Mr. DALLAN SINGH\nDate: 20/07/2026"
+    result = fe.extract(text)
+    assert result["patient_name"] == "Mr. DALLAN SINGH"
+
+
+def test_short_year_date():
+    text = "Date : 19 Aug 26\nPatient: Test"
+    result = fe.extract(text)
+    assert result["report_date"] == "2026-08-19"
+
+
+def test_pipe_delimited_facility():
+    text = "Ref Doctor' | UJALA CYGNUS BRIGHTSTAR HOSPITAL | Date : 19 Aug 26"
+    result = fe.extract(text)
+    assert result["facility_name"] == "UJALA CYGNUS BRIGHTSTAR HOSPITAL"
+
+
+def test_standalone_age():
+    text = "36 Years 7 Months 14 Days | Gender | M\nPatient: Test"
+    result = fe.extract(text)
+    assert result["age"] == "36 Years 7 Months 14 Days"
+    assert result["gender"] == "M"

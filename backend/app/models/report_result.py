@@ -18,6 +18,12 @@ class ReportResult(Base):
     extracted_fields: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # {"test_name": "value", ...}
     doctor_name: Mapped[str | None] = mapped_column(String, nullable=True)
     facility_name: Mapped[str | None] = mapped_column(String, nullable=True)
+    patient_id_text: Mapped[str | None] = mapped_column(String, nullable=True)
+    age_text: Mapped[str | None] = mapped_column(String, nullable=True)
+    gender: Mapped[str | None] = mapped_column(String, nullable=True)
+    observations: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    impression: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    advice: Mapped[list | None] = mapped_column(JSON, nullable=True)
     processed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
     document: Mapped["Document"] = relationship(back_populates="report_result")
