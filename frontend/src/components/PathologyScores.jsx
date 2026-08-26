@@ -92,7 +92,7 @@ function FlaggedFindings({ pathologyFindings, supportDeviceDetected, suspicions 
       {!hasAny && suspicions.length === 0 && (
         <div className="flex items-center gap-sm text-on-surface-variant">
           <span className="material-symbols-outlined text-[18px]">check_circle</span>
-          <span className="text-sm font-medium">No findings above threshold</span>
+          <span className="text-sm font-medium">Normal — no findings above threshold</span>
         </div>
       )}
     </div>

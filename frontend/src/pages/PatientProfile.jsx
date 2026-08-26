@@ -66,9 +66,27 @@ function ImageModal({ doc, onClose }) {
         </div>
         {hasScan && (
           <div className="px-xl pb-xl space-y-md">
-            <p className="text-xs text-on-surface-variant">
-              Model: <span className="font-semibold text-on-surface">{doc.scan_result.model_used}</span>
-            </p>
+            <div className="flex flex-wrap gap-lg items-center">
+              <div className="flex items-center gap-md">
+                <span className="text-xs text-secondary uppercase tracking-widest">Prediction</span>
+                <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
+                  doc.scan_result.prediction === 'normal'
+                    ? 'bg-tertiary-container text-on-tertiary-container'
+                    : 'bg-error-container text-error'
+                }`}>
+                  {doc.scan_result.prediction.replace(/(^\w|\s\w)/g, c => c.toUpperCase())}
+                </span>
+              </div>
+              {doc.scan_result.prediction !== 'normal' && (
+                <div className="flex items-center gap-md">
+                  <span className="text-xs text-secondary uppercase tracking-widest">Confidence</span>
+                  <span className="text-sm font-semibold">{(doc.scan_result.confidence * 100).toFixed(1)}%</span>
+                </div>
+              )}
+              <p className="text-xs text-on-surface-variant">
+                Model: <span className="font-semibold text-on-surface">{doc.scan_result.model_used}</span>
+              </p>
+            </div>
             <PathologyScores
               scores={doc.scan_result.pathology_scores}
               opThreshs={doc.scan_result.op_threshs}
