@@ -49,7 +49,7 @@ export default function XRayScreening() {
     if (dropped) selectFile(dropped)
   }, [selectFile])
 
-  const canAnalyze = file && patientName.trim().length > 0
+  const canAnalyze = file && (selectedPatientId || patientName.trim().length > 0)
 
   const handleAnalyze = async () => {
     if (!canAnalyze) return
@@ -110,32 +110,44 @@ export default function XRayScreening() {
 
               <div className="w-full">
                 <label className="block text-sm font-medium text-on-surface mb-xs">
-                  Patient Name <span className="text-error">*</span>
+                  Existing Patient (Optional)
                 </label>
-                <input
-                  type="text"
-                  value={patientName}
-                  onChange={(e) => setPatientName(e.target.value)}
-                  placeholder="e.g. Priya Mehta"
+                <select
+                  value={selectedPatientId}
+                  onChange={(e) => {
+                    const id = e.target.value
+                    setSelectedPatientId(id)
+                    if (id) {
+                      const p = patients.find(p => p.id === id)
+                      if (p) setPatientName(p.name)
+                    } else {
+                      setPatientName('')
+                    }
+                  }}
                   className="w-full px-md py-sm border border-outline-variant rounded-lg bg-surface text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
-                />
+                >
+                  <option value="">-- Create New Patient --</option>
+                  {patients.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+                <p className="text-xs text-on-surface-variant mt-1">
+                  Leave as "-- Create New Patient --" to enter a new patient name.
+                </p>
               </div>
 
-              {patients.length > 0 && (
+              {!selectedPatientId && (
                 <div className="w-full">
                   <label className="block text-sm font-medium text-on-surface mb-xs">
-                    Link to existing patient (optional)
+                    Patient Name <span className="text-error">*</span>
                   </label>
-                  <select
-                    value={selectedPatientId}
-                    onChange={(e) => setSelectedPatientId(e.target.value)}
+                  <input
+                    type="text"
+                    value={patientName}
+                    onChange={(e) => setPatientName(e.target.value)}
+                    placeholder="e.g. Priya Mehta"
                     className="w-full px-md py-sm border border-outline-variant rounded-lg bg-surface text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
-                  >
-                    <option value="">— New patient —</option>
-                    {patients.map((p) => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
-                  </select>
+                  />
                 </div>
               )}
 
@@ -185,7 +197,7 @@ export default function XRayScreening() {
                 </div>
               )}
 
-              {file && !patientName.trim() && (
+              {file && !selectedPatientId && !patientName.trim() && (
                 <p className="text-xs text-secondary w-full">Enter a patient name to enable analysis.</p>
               )}
             </div>
@@ -228,10 +240,12 @@ export default function XRayScreening() {
                   {result.prediction.replace(/(^\w|\s\w)/g, c => c.toUpperCase())}
                 </span>
               </div>
-              <div className="flex items-center gap-md">
-                <span className="text-xs text-secondary uppercase tracking-widest">Confidence</span>
-                <span className="text-sm font-semibold">{(result.confidence * 100).toFixed(1)}%</span>
-              </div>
+              {result.prediction !== 'normal' && (
+                <div className="flex items-center gap-md">
+                  <span className="text-xs text-secondary uppercase tracking-widest">Confidence</span>
+                  <span className="text-sm font-semibold">{(result.confidence * 100).toFixed(1)}%</span>
+                </div>
+              )}
             </div>
             <div className="p-xl grid grid-cols-1 md:grid-cols-2 gap-xl">
               <div className="space-y-sm">

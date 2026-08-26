@@ -66,9 +66,27 @@ function ImageModal({ doc, onClose }) {
         </div>
         {hasScan && (
           <div className="px-xl pb-xl space-y-md">
-            <p className="text-xs text-on-surface-variant">
-              Model: <span className="font-semibold text-on-surface">{doc.scan_result.model_used}</span>
-            </p>
+            <div className="flex flex-wrap gap-lg items-center">
+              <div className="flex items-center gap-md">
+                <span className="text-xs text-secondary uppercase tracking-widest">Prediction</span>
+                <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
+                  doc.scan_result.prediction === 'normal'
+                    ? 'bg-tertiary-container text-on-tertiary-container'
+                    : 'bg-error-container text-error'
+                }`}>
+                  {doc.scan_result.prediction.replace(/(^\w|\s\w)/g, c => c.toUpperCase())}
+                </span>
+              </div>
+              {doc.scan_result.prediction !== 'normal' && (
+                <div className="flex items-center gap-md">
+                  <span className="text-xs text-secondary uppercase tracking-widest">Confidence</span>
+                  <span className="text-sm font-semibold">{(doc.scan_result.confidence * 100).toFixed(1)}%</span>
+                </div>
+              )}
+              <p className="text-xs text-on-surface-variant">
+                Model: <span className="font-semibold text-on-surface">{doc.scan_result.model_used}</span>
+              </p>
+            </div>
             <PathologyScores
               scores={doc.scan_result.pathology_scores}
               opThreshs={doc.scan_result.op_threshs}
@@ -117,22 +135,39 @@ function ReportModal({ doc, onClose }) {
                  <p><strong>Doctor:</strong> {doc.report_result.doctor_name || 'N/A'}</p>
                  <p><strong>Facility:</strong> {doc.report_result.facility_name || 'N/A'}</p>
                  <p><strong>Date:</strong> {doc.report_result.report_date || 'N/A'}</p>
-                 
+                 <p><strong>Patient ID:</strong> {doc.report_result.patient_id_text || 'N/A'}</p>
+                 <p><strong>Age:</strong> {doc.report_result.age_text || 'N/A'}</p>
+                 <p><strong>Gender:</strong> {doc.report_result.gender || 'N/A'}</p>
+
                  {doc.report_result.extracted_fields && Object.keys(doc.report_result.extracted_fields).length > 0 && (
                    <div className="mt-4">
-                     <p className="font-semibold border-b pb-1 mb-2">Fields</p>
+                     <p className="font-semibold border-b pb-1 mb-2">Lab Fields</p>
                      {Object.entries(doc.report_result.extracted_fields).map(([k, v]) => (
                         <div key={k} className="flex justify-between py-1 border-b border-outline-variant border-dotted">
-                           <span className="text-on-surface-variant">{k}</span>
+                           <span className="text-on-surface-variant capitalize">{k.replace(/_/g, ' ')}</span>
                            <span className="font-medium">{v}</span>
                         </div>
                      ))}
                    </div>
                  )}
-                 <div className="mt-4">
-                     <p className="font-semibold border-b pb-1 mb-2">Raw Text</p>
-                     <pre className="text-xs bg-surface-container p-2 rounded max-h-40 overflow-y-auto whitespace-pre-wrap">{doc.report_result.raw_text}</pre>
-                 </div>
+
+                 {doc.report_result.observations?.length > 0 && (
+                   <div className="mt-4">
+                     <p className="font-semibold border-b pb-1 mb-2">Observations</p>
+                     <ul className="list-disc list-inside text-sm space-y-1">
+                       {doc.report_result.observations.map((obs, i) => <li key={i}>{obs}</li>)}
+                     </ul>
+                   </div>
+                 )}
+
+                 {doc.report_result.diagnosis?.length > 0 && (
+                   <div className="mt-4">
+                     <p className="font-semibold border-b pb-1 mb-2">Diagnosis</p>
+                     <ul className="list-disc list-inside text-sm space-y-1">
+                       {doc.report_result.diagnosis.map((d, i) => <li key={i}>{d}</li>)}
+                     </ul>
+                   </div>
+                 )}
                </div>
             )}
           </div>

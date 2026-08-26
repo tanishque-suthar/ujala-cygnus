@@ -52,6 +52,9 @@ export default {
         "outline-variant": "#c1c6d3",
         "outline": "#727782",
         "tertiary-fixed-dim": "#66df75",
+        "amber-container": "#ffedc2",
+        "on-amber-container": "#4a3800",
+        "amber": "#7d6200",
       },
       borderRadius: {
         DEFAULT: "0.125rem",
